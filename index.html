@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FinPulse 台股科技財經看板</title>
+  <style>
+    :root {
+      --bg: #171635;
+      --bg2: #00225d;
+      --panel: rgba(23, 22, 53, 0.88);
+      --panel-strong: rgba(0, 34, 93, 0.92);
+      --line: rgba(233, 166, 33, 0.24);
+      --text: #fff7e6;
+      --muted: #dccaa7;
+      --blue: #00225d;
+      --blue2: #763262;
+      --green: #56d68e;
+      --red: #ff7184;
+      --amber: #e9a621;
+      --rust: #ca7508;
+      --shadow: 0 24px 70px rgba(0, 0, 0, 0.36);
+      font-family: "Segoe UI", "Microsoft JhengHei", Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        linear-gradient(135deg, rgba(23, 22, 53, 0.98) 0%, rgba(0, 34, 93, 0.96) 42%, rgba(118, 50, 98, 0.88) 74%, rgba(202, 117, 8, 0.92) 100%),
+        linear-gradient(90deg, #171635, #00225d);
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(233, 166, 33, 0.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(233, 166, 33, 0.08) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.82), transparent 86%);
+    }
+
+    .app {
+      width: min(1440px, 100%);
+      margin: 0 auto;
+      padding: 26px;
+      position: relative;
+      z-index: 1;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 18px 0 24px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .logo {
+      width: 50px;
+      height: 50px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, #e9a621, #ca7508);
+      border: 1px solid rgba(233, 166, 33, 0.7);
+      box-shadow: 0 0 34px rgba(233, 166, 33, 0.24);
+      color: #171635;
+      font-weight: 900;
+      letter-spacing: 0;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.5rem, 3vw, 2.55rem);
+      line-height: 1.08;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      margin: 7px 0 0;
+      color: var(--muted);
+      font-size: 0.96rem;
+    }
+
+    .clock {
+      min-width: 230px;
+      border: 1px solid var(--line);
+      background: rgba(23, 22, 53, 0.72);
+      border-radius: 8px;
+      padding: 12px 14px;
+      text-align: right;
+      box-shadow: var(--shadow);
+    }
+
+    .clock span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.78rem;
+      margin-bottom: 5px;
+    }
+
+    .clock strong {
+      color: #e9a621;
+      font-size: 1rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pulse {
+      display: inline-flex;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 0 0 rgba(39, 230, 160, 0.58);
+      animation: pulse 1.8s infinite;
+      margin-right: 8px;
+    }
+
+    @keyframes pulse {
+      70% {
+        box-shadow: 0 0 0 10px rgba(39, 230, 160, 0);
+      }
+      100% {
+        box-shadow: 0 0 0 0 rgba(39, 230, 160, 0);
+      }
+    }
+
+    .market-strip,
+    .photo-grid,
+    .analysis-grid {
+      display: grid;
+      gap: 14px;
+    }
+
+    .market-strip {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      margin-bottom: 18px;
+    }
+
+    .metric-card,
+    .panel,
+    .news-card,
+    .analysis-card,
+    .photo-card {
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, var(--panel-strong), var(--panel));
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+    }
+
+    .metric-card {
+      padding: 18px;
+      min-height: 122px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .metric-card::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    }
+
+    .metric-top,
+    .panel-head,
+    .asset-row,
+    .currency-row,
+    .news-meta,
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .metric-name,
+    .label,
+    .news-meta,
+    .fine-print {
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .metric-value {
+      margin: 16px 0 8px;
+      font-size: 1.7rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .change {
+      font-weight: 800;
+      font-size: 0.9rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .up {
+      color: var(--green);
+      text-shadow: 0 0 16px rgba(86, 214, 142, 0.22);
+    }
+
+    .down {
+      color: var(--red);
+      text-shadow: 0 0 16px rgba(255, 113, 132, 0.22);
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(320px, 0.95fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .left,
+    .right {
+      display: grid;
+      gap: 18px;
+    }
+
+    .panel {
+      padding: 18px;
+      overflow: hidden;
+    }
+
+    .panel-head {
+      margin-bottom: 16px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 1.06rem;
+      letter-spacing: 0;
+    }
+
+    .pill {
+      border: 1px solid rgba(233, 166, 33, 0.3);
+      color: #ffe4a6;
+      background: linear-gradient(135deg, rgba(118, 50, 98, 0.58), rgba(202, 117, 8, 0.16));
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      white-space: nowrap;
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 330px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background:
+        linear-gradient(rgba(233, 166, 33, 0.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(233, 166, 33, 0.08) 1px, transparent 1px),
+        rgba(10, 16, 49, 0.68);
+      background-size: 100% 25%, 12.5% 100%, auto;
+      overflow: hidden;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .ticker-list,
+    .currency-list,
+    .crypto-grid,
+    .news-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .asset-row,
+    .currency-row {
+      padding: 13px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .asset-row:last-child,
+    .currency-row:last-child {
+      border-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .symbol {
+      font-weight: 800;
+      letter-spacing: 0;
+    }
+
+    .name {
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .price {
+      text-align: right;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mini-bar {
+      width: 82px;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 247, 230, 0.12);
+      overflow: hidden;
+      margin-top: 8px;
+      margin-left: auto;
+    }
+
+    .mini-bar i {
+      display: block;
+      height: 100%;
+      width: var(--w);
+      background: var(--bar);
+      border-radius: inherit;
+    }
+
+    .crypto-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .crypto-card {
+      padding: 15px;
+      min-height: 132px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: rgba(0, 34, 93, 0.46);
+    }
+
+    .coin {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 15px;
+    }
+
+    .coin-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      color: #171635;
+      font-weight: 900;
+      background: var(--coin);
+    }
+
+    .photo-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .photo-card {
+      overflow: hidden;
+      min-height: 220px;
+      position: relative;
+      isolation: isolate;
+    }
+
+    .photo-card img {
+      width: 100%;
+      height: 100%;
+      min-height: 220px;
+      object-fit: cover;
+      display: block;
+      filter: saturate(1.1) contrast(1.05);
+    }
+
+    .photo-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, transparent 40%, rgba(23, 22, 53, 0.88));
+      z-index: 1;
+    }
+
+    .photo-caption {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 14px;
+      z-index: 2;
+      font-weight: 800;
+      line-height: 1.35;
+    }
+
+    .analysis-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .analysis-card {
+      padding: 16px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .analysis-card h3 {
+      margin: 0;
+      font-size: 1.08rem;
+      letter-spacing: 0;
+    }
+
+    .score {
+      font-size: 1.45rem;
+      font-weight: 900;
+      color: #ffe4a6;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .stat {
+      border: 1px solid rgba(233, 166, 33, 0.18);
+      border-radius: 8px;
+      padding: 10px;
+      background: rgba(255, 247, 230, 0.08);
+    }
+
+    .stat b {
+      display: block;
+      margin-top: 4px;
+      font-size: 0.96rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .analysis-card p,
+    .news-card p,
+    .source-list li {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.58;
+      font-size: 0.9rem;
+    }
+
+    .tag {
+      color: var(--amber);
+      font-weight: 800;
+    }
+
+    .news-card {
+      padding: 15px;
+    }
+
+    .news-card h3 {
+      margin: 8px 0;
+      font-size: 0.98rem;
+      line-height: 1.45;
+      letter-spacing: 0;
+    }
+
+    .source-list {
+      margin: 0;
+      padding-left: 18px;
+    }
+
+    .source-list a {
+      color: #ffe4a6;
+    }
+
+    .full {
+      grid-column: 1 / -1;
+    }
+
+    @media (max-width: 1020px) {
+      .market-strip,
+      .crypto-grid,
+      .photo-grid,
+      .analysis-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .app {
+        padding: 16px;
+      }
+
+      header {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .clock {
+        width: 100%;
+        text-align: left;
+      }
+
+      .market-strip,
+      .crypto-grid,
+      .photo-grid,
+      .analysis-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .metric-card {
+        min-height: 108px;
+      }
+
+      .chart-wrap {
+        height: 250px;
+      }
+
+      .panel {
+        padding: 15px;
+      }
+
+      .stats {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="logo">FP</div>
+        <div>
+          <h1>FinPulse 台股科技財經看板</h1>
+          <p class="subtitle">整合新聞、股票、加密貨幣、匯率與近期強勢台股分析</p>
+        </div>
+      </div>
+      <div class="clock">
+        <span><i class="pulse"></i>自動更新時間</span>
+        <strong id="clock">--:--:--</strong>
+      </div>
+    </header>
+
+    <section class="market-strip" aria-label="市場指數">
+      <article class="metric-card" style="--accent: var(--blue)">
+        <div class="metric-top"><span class="metric-name">TAIEX</span><span class="change down">-1.39%</span></div>
+        <div class="metric-value">41,172.36</div>
+        <span class="label">2026/05/15 收盤，創高後拉回</span>
+      </article>
+      <article class="metric-card" style="--accent: var(--green)">
+        <div class="metric-top"><span class="metric-name">強勢族群</span><span class="change up">AI / 被動元件</span></div>
+        <div class="metric-value">輪動</div>
+        <span class="label">短線資金偏向題材股</span>
+      </article>
+      <article class="metric-card" style="--accent: var(--green)">
+        <div class="metric-top"><span class="metric-name">NASDAQ</span><span class="change up">+0.88%</span></div>
+        <div class="metric-value">美股帶動</div>
+        <span class="label">AI 晶片與科技股仍是主軸</span>
+      </article>
+      <article class="metric-card" style="--accent: var(--red)">
+        <div class="metric-top"><span class="metric-name">風險溫度</span><span class="change down">偏高</span></div>
+        <div class="metric-value">追高小心</div>
+        <span class="label">漲多股容易震盪</span>
+      </article>
+    </section>
+
+    <main>
+      <div class="left">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>市場動態圖</h2>
+            <span class="pill">Live Simulation</span>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="marketChart"></canvas>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>台股圖片焦點</h2>
+            <span class="pill">Taiwan Market</span>
+          </div>
+          <div class="photo-grid">
+            <article class="photo-card">
+              <img src="https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&w=1000&q=80" alt="股市行情圖表">
+              <div class="photo-caption">近期台股成交熱，資金快速在題材間輪動</div>
+            </article>
+            <article class="photo-card">
+              <img src="https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1000&q=80" alt="半導體晶片">
+              <div class="photo-caption">半導體、記憶體與 AI 供應鏈仍是市場主線</div>
+            </article>
+            <article class="photo-card">
+              <img src="https://images.unsplash.com/photo-1642790551116-18e150f248e7?auto=format&fit=crop&w=1000&q=80" alt="投資數據螢幕">
+              <div class="photo-caption">漲幅排行只代表熱度，還要看估值與現金流</div>
+            </article>
+          </div>
+        </section>
+
+        <section class="panel full">
+          <div class="panel-head">
+            <h2>最近強勢台股簡單分析</h2>
+            <span class="pill">資料日：2026/05/15</span>
+          </div>
+          <div class="analysis-grid" id="analysis"></div>
+          <p class="fine-print" style="margin:14px 0 0">提醒：以下是教學型整理，不是保證獲利，也不是個人化投資建議。本益比與自由現金流採目前可查公開資料摘錄，實際下單前請再用券商或公開資訊觀測站確認最新數字。</p>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>股票看板</h2>
+            <span class="pill">TW / US</span>
+          </div>
+          <div class="ticker-list" id="stocks"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>加密貨幣</h2>
+            <span class="pill">24H 模擬</span>
+          </div>
+          <div class="crypto-grid" id="crypto"></div>
+        </section>
+      </div>
+
+      <aside class="right">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>匯率</h2>
+            <span class="pill">FX Board</span>
+          </div>
+          <div class="currency-list" id="fx"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>財經新聞</h2>
+            <span class="pill">焦點</span>
+          </div>
+          <div class="news-list">
+            <article class="news-card">
+              <div class="news-meta"><span class="tag">台股</span><span>2026/05/15</span></div>
+              <h3>台股盤中創高後收黑，代表市場有獲利了結壓力</h3>
+              <p>大學生版理解：不是公司突然不好，而是漲太快時，很多人會先把賺到的錢拿走。</p>
+            </article>
+            <article class="news-card">
+              <div class="news-meta"><span class="tag">被動元件</span><span>近期</span></div>
+              <h3>鈺邦、國巨、華新科等零組件股熱度升高</h3>
+              <p>原因多跟 AI 伺服器、資料中心和高階零組件需求想像有關，但題材股常有急漲急跌。</p>
+            </article>
+            <article class="news-card">
+              <div class="news-meta"><span class="tag">面板</span><span>近期</span></div>
+              <h3>友達、群創量能放大，偏短線交易型觀察</h3>
+              <p>面板股景氣循環很明顯，適合用停損與分批方式控風險，不適合只看一天漲停就重押。</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>資料來源</h2>
+            <span class="pill">Sources</span>
+          </div>
+          <ul class="source-list">
+            <li><a href="https://www.wantgoo.com/stock/ranking/weekly-top-gainer?market=listed" target="_blank" rel="noreferrer">玩股網台股周漲幅排行</a></li>
+            <li><a href="https://tw.stock.yahoo.com/quote/2409.TW" target="_blank" rel="noreferrer">Yahoo 股市個股本益比與行情</a></li>
+            <li><a href="https://histock.tw/stock/financial.aspx?no=2409&st=7" target="_blank" rel="noreferrer">HiStock 現金流量表</a></li>
+            <li><a href="https://www.cmoney.tw/forum/stock/8028?s=cash-flow" target="_blank" rel="noreferrer">CMoney 現金流量資料</a></li>
+          </ul>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    const stocks = [
+      { symbol: "6449", name: "鈺邦", price: 263.00, change: 43.72, bar: 96 },
+      { symbol: "3008", name: "大立光", price: 3445.00, change: 34.05, bar: 88 },
+      { symbol: "8028", name: "昇陽半導體", price: 287.50, change: 27.21, bar: 78 },
+      { symbol: "2409", name: "友達", price: 16.15, change: 9.49, bar: 58 },
+      { symbol: "2330", name: "台積電", price: 2270.00, change: 2.25, bar: 52 }
+    ];
+
+    const crypto = [
+      { symbol: "BTC", name: "Bitcoin", price: 68420, change: 1.92, coin: "#E9A621" },
+      { symbol: "ETH", name: "Ethereum", price: 3610, change: -0.68, coin: "#763262" },
+      { symbol: "SOL", name: "Solana", price: 156.4, change: 3.44, coin: "#CA7508" }
+    ];
+
+    const fx = [
+      { pair: "USD / TWD", price: 32.18, change: -0.09 },
+      { pair: "USD / JPY", price: 155.72, change: 0.21 },
+      { pair: "EUR / USD", price: 1.083, change: 0.14 },
+      { pair: "GBP / USD", price: 1.271, change: -0.05 },
+      { pair: "AUD / USD", price: 0.665, change: 0.18 }
+    ];
+
+    const analysis = [
+      {
+        symbol: "6449",
+        name: "鈺邦",
+        weekly: "+43.72%",
+        pe: "24.43 倍",
+        fcf: "未取可靠即時值",
+        term: "短期偏強，長期要等獲利跟上",
+        why: "近期周漲幅排第一，代表市場正在追被動元件題材。簡單說，AI 伺服器需要很多高階零件，投資人先買有想像空間的公司。",
+        risk: "漲太快、本益比不便宜，若訂單或營收沒有跟上，股價容易回吐。比較像短線題材股，不適合一口氣重押。"
+      },
+      {
+        symbol: "3008",
+        name: "大立光",
+        weekly: "+34.05%",
+        pe: "13.16 倍",
+        fcf: "2024Q2 為負",
+        term: "中長期觀察，短線漲多等回檔較穩",
+        why: "本益比相對不高，市場可能在期待手機鏡頭、車用鏡頭或新產品週期回溫。用白話說，就是大家覺得它不是最便宜，但品質好、底子厚。",
+        risk: "手機需求如果不如預期，獲利會受壓。自由現金流曾因投資支出轉負，要看後續現金流能不能恢復。"
+      },
+      {
+        symbol: "8028",
+        name: "昇陽半導體",
+        weekly: "+27.21%",
+        pe: "39.76 倍",
+        fcf: "2025Q4 約 -7.25 億",
+        term: "短中期題材，長期需看擴產效益",
+        why: "它做再生晶圓與半導體服務，若半導體景氣升溫，需求可能變好。簡單說，晶圓廠忙起來，相關服務公司也會被市場注意。",
+        risk: "本益比偏高，加上自由現金流為負，代表公司可能正在投資擴張。若擴張沒有換成獲利，股價壓力會變大。"
+      },
+      {
+        symbol: "2409",
+        name: "友達",
+        weekly: "單日 +9.49%",
+        pe: "21.82 倍",
+        fcf: "2025Q4 約 -29.89 億",
+        term: "偏短期交易，不是典型長抱股",
+        why: "面板股常因景氣循環、報價和題材消息快速上漲。大學生版：它比較像浪比較大的股票，抓得到浪會很快，抓錯也會很痛。",
+        risk: "自由現金流為負，代表現金創造力還不夠漂亮。面板價格若下跌，獲利會快速變差。"
+      }
+    ];
+
+    const formatMoney = value => value >= 1000
+      ? value.toLocaleString("en-US", { maximumFractionDigits: 2 })
+      : value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 3 });
+
+    function signedClass(value) {
+      return value >= 0 ? "up" : "down";
+    }
+
+    function signedText(value) {
+      return `${value >= 0 ? "+" : ""}${value.toFixed(2)}%`;
+    }
+
+    function renderStocks() {
+      document.querySelector("#stocks").innerHTML = stocks.map(item => `
+        <div class="asset-row">
+          <div>
+            <div class="symbol">${item.symbol}</div>
+            <div class="name">${item.name}</div>
+          </div>
+          <div>
+            <div class="price">${formatMoney(item.price)}</div>
+            <div class="change ${signedClass(item.change)}">${signedText(item.change)}</div>
+            <div class="mini-bar" aria-hidden="true">
+              <i style="--w:${item.bar}%; --bar:${item.change >= 0 ? "var(--green)" : "var(--red)"}"></i>
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderCrypto() {
+      document.querySelector("#crypto").innerHTML = crypto.map(item => `
+        <article class="crypto-card">
+          <div class="coin">
+            <div>
+              <div class="symbol">${item.symbol}</div>
+              <div class="name">${item.name}</div>
+            </div>
+            <div class="coin-icon" style="--coin:${item.coin}">${item.symbol.slice(0, 1)}</div>
+          </div>
+          <div class="price">$${formatMoney(item.price)}</div>
+          <div class="change ${signedClass(item.change)}">${signedText(item.change)}</div>
+        </article>
+      `).join("");
+    }
+
+    function renderFx() {
+      document.querySelector("#fx").innerHTML = fx.map(item => `
+        <div class="currency-row">
+          <div>
+            <div class="symbol">${item.pair}</div>
+            <div class="name">即期參考匯率</div>
+          </div>
+          <div>
+            <div class="price">${formatMoney(item.price)}</div>
+            <div class="change ${signedClass(item.change)}">${signedText(item.change)}</div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderAnalysis() {
+      document.querySelector("#analysis").innerHTML = analysis.map(item => `
+        <article class="analysis-card">
+          <div class="card-top">
+            <div>
+              <h3>${item.symbol} ${item.name}</h3>
+              <div class="name">${item.term}</div>
+            </div>
+            <div class="score">${item.weekly}</div>
+          </div>
+          <div class="stats">
+            <div class="stat"><span class="label">本益比</span><b>${item.pe}</b></div>
+            <div class="stat"><span class="label">自由現金流</span><b>${item.fcf}</b></div>
+            <div class="stat"><span class="label">類型</span><b>${item.term.includes("長期") ? "中長期" : "短期"}</b></div>
+          </div>
+          <p><b class="tag">可投資原因：</b>${item.why}</p>
+          <p><b class="tag">風險分析：</b>${item.risk}</p>
+        </article>
+      `).join("");
+    }
+
+    function tickClock() {
+      const now = new Date();
+      document.querySelector("#clock").textContent = new Intl.DateTimeFormat("zh-TW", {
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false
+      }).format(now);
+    }
+
+    const canvas = document.querySelector("#marketChart");
+    const ctx = canvas.getContext("2d");
+    const points = Array.from({ length: 90 }, (_, index) => 55 + Math.sin(index / 7) * 15 + Math.random() * 14);
+
+    function resizeCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function drawChart() {
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
+      ctx.clearRect(0, 0, width, height);
+
+      points.push(points[points.length - 1] + (Math.random() - 0.46) * 7);
+      points.shift();
+
+      const min = Math.min(...points) - 8;
+      const max = Math.max(...points) + 8;
+      const step = width / (points.length - 1);
+
+      const gradient = ctx.createLinearGradient(0, 0, 0, height);
+      gradient.addColorStop(0, "rgba(233, 166, 33, 0.3)");
+      gradient.addColorStop(1, "rgba(118, 50, 98, 0.04)");
+
+      ctx.beginPath();
+      points.forEach((point, index) => {
+        const x = index * step;
+        const y = height - ((point - min) / (max - min)) * height;
+        if (index === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.lineTo(width, height);
+      ctx.lineTo(0, height);
+      ctx.closePath();
+      ctx.fillStyle = gradient;
+      ctx.fill();
+
+      ctx.beginPath();
+      points.forEach((point, index) => {
+        const x = index * step;
+        const y = height - ((point - min) / (max - min)) * height;
+        if (index === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = "#E9A621";
+      ctx.lineWidth = 3;
+      ctx.shadowColor = "rgba(233, 166, 33, 0.38)";
+      ctx.shadowBlur = 16;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      const last = points[points.length - 1];
+      const lastX = width - 2;
+      const lastY = height - ((last - min) / (max - min)) * height;
+      ctx.beginPath();
+      ctx.arc(lastX, lastY, 5, 0, Math.PI * 2);
+      ctx.fillStyle = "#CA7508";
+      ctx.fill();
+
+      requestAnimationFrame(() => setTimeout(drawChart, 650));
+    }
+
+    function gentlyMoveMarkets() {
+      [...stocks, ...crypto, ...fx].forEach(item => {
+        const move = (Math.random() - 0.48) * 0.18;
+        item.change = Math.max(-6, Math.min(50, item.change + move));
+        item.price = Math.max(0.1, item.price * (1 + move / 850));
+      });
+      renderStocks();
+      renderCrypto();
+      renderFx();
+    }
+
+    window.addEventListener("resize", resizeCanvas);
+    renderStocks();
+    renderCrypto();
+    renderFx();
+    renderAnalysis();
+    tickClock();
+    resizeCanvas();
+    drawChart();
+    setInterval(tickClock, 1000);
+    setInterval(gentlyMoveMarkets, 3200);
+  </script>
+</body>
+</html>
